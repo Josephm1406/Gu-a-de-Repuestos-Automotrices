@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Escáner Universal de Precios</title>
+  <title>Escáner con Precio Actualizable</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
       --accent: #22c55e;
+      --warn: #f59e0b;
       --danger: #ef4444;
       --info: #0284c7;
       --text: #f8fafc;
@@ -38,26 +39,15 @@
 
     .app {
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    header {
-      text-align: center;
-    }
-
-    header h1 {
-      font-size: 1.35rem;
-      font-weight: 700;
-    }
-
-    header p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    header { text-align: center; }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    header p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
 
     .card {
       background: var(--card);
@@ -95,9 +85,9 @@
 
     .scan-guide {
       position: absolute;
-      width: 78%;
+      width: 80%;
       height: 36%;
-      border: 2px solid rgba(34, 197, 94, 0.9);
+      border: 2px solid rgba(34, 197, 94, 0.92);
       border-radius: 10px;
       box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
       pointer-events: none;
@@ -113,11 +103,11 @@
 
     button, .file-btn {
       flex: 1;
-      min-width: 96px;
-      padding: 12px;
+      min-width: 92px;
+      padding: 11px 12px;
       border: none;
       border-radius: 12px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -126,43 +116,28 @@
       text-align: center;
     }
 
-    button:active, .file-btn:active {
-      transform: scale(0.97);
-    }
+    button:active, .file-btn:active { transform: scale(0.97); }
 
     .btn-primary { background: var(--accent); color: #052e16; }
     .btn-secondary { background: #334155; color: var(--text); }
+    .btn-warn { background: var(--warn); color: #1c1917; }
     .btn-danger { background: var(--danger); color: #fff; }
     .file-btn { background: var(--info); color: #fff; width: 100%; margin-top: 8px; }
 
-    select {
+    select, input[type="text"], input[type="number"], input[type="url"] {
       width: 100%;
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.9rem;
-      display: none;
-    }
-
-    .manual-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    input[type="text"],
-    input[type="number"] {
-      flex: 1;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0f172a;
       color: var(--text);
       font-size: 16px;
     }
+
+    select#cameraSelect { display: none; margin-top: 10px; font-size: 0.9rem; }
+
+    .manual-row { display: flex; gap: 8px; margin-top: 10px; }
+    .manual-row input { flex: 1; }
 
     .status {
       margin-top: 10px;
@@ -173,22 +148,24 @@
       line-height: 1.35;
     }
 
-    .cart-header {
+    .section-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 10px;
+      flex-wrap: wrap;
     }
 
-    .cart-list {
+    .list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 290px;
+      max-height: 300px;
       overflow-y: auto;
     }
 
-    .cart-item {
+    .item-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -196,21 +173,21 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .item-info { flex: 1; overflow: hidden; }
+    .item-info { flex: 1; min-width: 0; }
     .item-name { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .item-code { font-size: 0.75rem; color: var(--muted); }
+    .item-meta { font-size: 0.74rem; color: var(--muted); }
     .item-price { font-weight: 700; color: var(--accent); font-size: 1rem; white-space: nowrap; }
 
-    .btn-remove {
+    .row-actions { display: flex; gap: 6px; }
+    .mini-btn {
       flex: 0;
       min-width: auto;
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      border-radius: 8px;
     }
 
     .total-box {
@@ -242,7 +219,7 @@
 
     .modal {
       width: 100%;
-      max-width: 390px;
+      max-width: 400px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -253,14 +230,23 @@
     }
 
     .modal label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; }
-    .modal input { width: 100%; }
+
+    .config-box {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+      flex-direction: column;
+    }
+    .config-box.active { display: flex; }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <h1>Escáner Universal</h1>
-      <p>Compatible con cámaras en vivo y captura de celular</p>
+      <h1>Escáner de Precios Actualizables</h1>
+      <p>Lee cualquier código, muestra el precio vigente y actualiza al instante</p>
     </header>
 
     <div class="card">
@@ -276,51 +262,73 @@
         <button id="btnStart" class="btn-primary">Activar cámara</button>
         <button id="btnStop" class="btn-secondary" style="display:none;">Detener</button>
         <button id="btnTorch" class="btn-secondary" style="display:none;">Flash</button>
+        <button id="btnToggleApi" class="btn-secondary">API / Sync</button>
       </div>
 
-      <label class="file-btn" for="photoInput">Tomar foto / Galería (funciona en cualquier celular)</label>
+      <div id="apiConfigBox" class="config-box">
+        <label style="font-size:0.8rem; color:var(--muted);">
+          Endpoint JSON opcional (ej. <code>https://tu-api.com/precio?code=</code> que devuelva <code>{"name":"...","price":4.5}</code>):
+        </label>
+        <input type="url" id="apiEndpointInput" placeholder="https://..." />
+        <button id="btnSaveApi" class="btn-secondary">Guardar endpoint</button>
+      </div>
+
+      <label class="file-btn" for="photoInput">Tomar foto / Galería</label>
       <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;" />
 
       <div class="manual-row">
         <input type="text" id="manualCode" inputmode="numeric" placeholder="Código manual..." />
-        <button id="btnManual" class="btn-secondary" style="flex:0; min-width:85px;">Sumar</button>
+        <button id="btnManual" class="btn-secondary" style="flex:0; min-width:85px;">Buscar</button>
       </div>
 
       <div id="status" class="status"></div>
     </div>
 
+    <!-- Carrito / Suma -->
     <div class="card">
-      <div class="cart-header">
-        <h2>Productos (<span id="itemCount">0</span>)</h2>
-        <button id="btnClear" class="btn-danger" style="flex:0; min-width:auto; padding:6px 12px; font-size:0.85rem;">Vaciar</button>
+      <div class="section-head">
+        <h2>Carrito (<span id="itemCount">0</span>)</h2>
+        <button id="btnClearCart" class="btn-danger mini-btn">Vaciar</button>
       </div>
-      <div id="cartList" class="cart-list">
-        <div class="empty-msg">Aún no has escaneado productos.</div>
+      <div id="cartList" class="list">
+        <div class="empty-msg">Escanea un producto para sumar su precio actual.</div>
       </div>
       <div class="total-box">
         <span>Total:</span>
         <span id="totalAmount" class="total-amount">S/ 0.00</span>
       </div>
     </div>
+
+    <!-- Catálogo maestro de precios actualizables -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Precios guardados (<span id="dbCount">0</span>)</h2>
+        <input type="text" id="dbFilter" placeholder="Filtrar código o nombre..." style="max-width:210px; padding:7px 10px; font-size:0.85rem;" />
+      </div>
+      <div id="dbList" class="list">
+        <div class="empty-msg">Aún no hay productos guardados.</div>
+      </div>
+    </div>
   </div>
 
-  <div id="productModal" class="modal-backdrop">
+  <!-- Modal para crear o actualizar nombre/precio -->
+  <div id="priceModal" class="modal-backdrop">
     <div class="modal">
-      <h3>Registrar producto</h3>
+      <h3 id="modalTitle">Actualizar precio</h3>
       <p style="font-size:0.85rem; color:var(--muted);">
         Código: <strong id="modalCode" style="color:var(--text);"></strong>
       </p>
       <div>
-        <label for="modalName">Nombre</label>
-        <input type="text" id="modalName" placeholder="Ej: Galleta Soda 6u" />
+        <label for="modalName">Nombre del producto</label>
+        <input type="text" id="modalName" placeholder="Ej: Agua San Luis 625ml" />
       </div>
       <div>
-        <label for="modalPrice">Precio (S/)</label>
-        <input type="number" id="modalPrice" step="0.01" min="0" inputmode="decimal" placeholder="Ej: 2.50" />
+        <label for="modalPrice">Precio actual (S/)</label>
+        <input type="number" id="modalPrice" step="0.01" min="0" inputmode="decimal" placeholder="Ej: 2.00" />
       </div>
       <div class="controls">
         <button id="btnCancelModal" class="btn-secondary">Cancelar</button>
-        <button id="btnSaveModal" class="btn-primary">Guardar y sumar</button>
+        <button id="btnSaveModal" class="btn-primary">Guardar precio</button>
       </div>
     </div>
   </div>
@@ -328,6 +336,13 @@
   <div id="readerFallback" style="display:none;"></div>
 
   <script>
+    const DB_KEY = 'escaner_catalogo_precios_v2';
+    const API_KEY = 'escaner_api_endpoint_v1';
+
+    let catalog = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+    let apiEndpoint = localStorage.getItem(API_KEY) || '';
+    let cart = [];
+
     const videoEl = document.getElementById('camVideo');
     const guideEl = document.getElementById('scanGuide');
     const placeholderEl = document.getElementById('placeholder');
@@ -335,6 +350,10 @@
     const btnStart = document.getElementById('btnStart');
     const btnStop = document.getElementById('btnStop');
     const btnTorch = document.getElementById('btnTorch');
+    const btnToggleApi = document.getElementById('btnToggleApi');
+    const apiConfigBox = document.getElementById('apiConfigBox');
+    const apiEndpointInput = document.getElementById('apiEndpointInput');
+    const btnSaveApi = document.getElementById('btnSaveApi');
     const photoInput = document.getElementById('photoInput');
     const manualCodeInput = document.getElementById('manualCode');
     const btnManual = document.getElementById('btnManual');
@@ -342,9 +361,13 @@
     const cartListEl = document.getElementById('cartList');
     const itemCountEl = document.getElementById('itemCount');
     const totalAmountEl = document.getElementById('totalAmount');
-    const btnClear = document.getElementById('btnClear');
+    const btnClearCart = document.getElementById('btnClearCart');
+    const dbListEl = document.getElementById('dbList');
+    const dbCountEl = document.getElementById('dbCount');
+    const dbFilterInput = document.getElementById('dbFilter');
 
-    const productModal = document.getElementById('productModal');
+    const priceModal = document.getElementById('priceModal');
+    const modalTitleEl = document.getElementById('modalTitle');
     const modalCodeEl = document.getElementById('modalCode');
     const modalNameInput = document.getElementById('modalName');
     const modalPriceInput = document.getElementById('modalPrice');
@@ -361,28 +384,192 @@
     let torchOn = false;
     let isModalOpen = false;
     let pendingCode = '';
+    let addPendingToCartOnSave = true;
     let lastCode = '';
     let lastScanAt = 0;
 
-    const DB_KEY = 'escaner_productos_db_v1';
-    let localDB = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
-    let cart = [];
+    apiEndpointInput.value = apiEndpoint;
 
     const hasNativeDetector = typeof window.BarcodeDetector === 'function';
     let nativeDetector = null;
     if (hasNativeDetector) {
       try {
         nativeDetector = new window.BarcodeDetector({
-          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code', 'data_matrix']
         });
-      } catch (e) {
-        nativeDetector = null;
-      }
+      } catch (e) {}
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return ''; }
     }
 
     function setStatus(msg, isError = false) {
       statusEl.textContent = msg;
       statusEl.style.color = isError ? '#f87171' : '#38bdf8';
+    }
+
+    function saveCatalog() {
+      localStorage.setItem(DB_KEY, JSON.stringify(catalog));
+    }
+
+    function syncCartWithCatalog() {
+      cart = cart.map(item => {
+        const entry = catalog[item.code];
+        return entry ? { ...item, name: entry.name, price: Number(entry.price) } : item;
+      });
+    }
+
+    function renderCart() {
+      itemCountEl.textContent = cart.length;
+      if (!cart.length) {
+        cartListEl.innerHTML = '<div class="empty-msg">Escanea un producto para sumar su precio actual.</div>';
+        totalAmountEl.textContent = 'S/ 0.00';
+        return;
+      }
+
+      let total = 0;
+      cartListEl.innerHTML = '';
+      cart.forEach((entry, index) => {
+        total += Number(entry.price);
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">${entry.name}</div>
+            <div class="item-meta">${entry.code}</div>
+          </div>
+          <div class="item-price">S/ ${Number(entry.price).toFixed(2)}</div>
+          <div class="row-actions">
+            <button class="btn-warn mini-btn" onclick="openPriceEditor('${entry.code}', false)">Editar</button>
+            <button class="btn-danger mini-btn" onclick="removeCartItem(${index})">✕</button>
+          </div>
+        `;
+        cartListEl.appendChild(row);
+      });
+      totalAmountEl.textContent = `S/ ${total.toFixed(2)}`;
+    }
+
+    function renderCatalog() {
+      const q = (dbFilterInput.value || '').trim().toLowerCase();
+      const entries = Object.entries(catalog).filter(([code, item]) =>
+        !q || code.toLowerCase().includes(q) || (item.name || '').toLowerCase().includes(q)
+      );
+      dbCountEl.textContent = Object.keys(catalog).length;
+
+      if (!entries.length) {
+        dbListEl.innerHTML = '<div class="empty-msg">No hay coincidencias en el catálogo.</div>';
+        return;
+      }
+
+      dbListEl.innerHTML = '';
+      entries.forEach(([code, item]) => {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">${code} · Act: ${formatDate(item.updatedAt)}</div>
+          </div>
+          <div class="item-price">S/ ${Number(item.price).toFixed(2)}</div>
+          <div class="row-actions">
+            <button class="btn-warn mini-btn" onclick="openPriceEditor('${code}', false)">Actualizar</button>
+            <button class="btn-secondary mini-btn" onclick="addExistingToCart('${code}')">+ Sumar</button>
+          </div>
+        `;
+        dbListEl.appendChild(row);
+      });
+    }
+
+    window.removeCartItem = function(index) {
+      cart.splice(index, 1);
+      renderCart();
+    };
+
+    window.addExistingToCart = function(code) {
+      const item = catalog[code];
+      if (!item) return;
+      cart.unshift({ code, name: item.name, price: Number(item.price) });
+      renderCart();
+      setStatus(`Sumado: ${item.name} (S/ ${Number(item.price).toFixed(2)})`);
+    };
+
+    window.openPriceEditor = function(code, addAfterSave = false, suggestedName = '') {
+      isModalOpen = true;
+      pendingCode = code;
+      addPendingToCartOnSave = addAfterSave;
+      const existing = catalog[code];
+
+      modalTitleEl.textContent = existing ? 'Actualizar precio actual' : 'Registrar precio inicial';
+      modalCodeEl.textContent = code;
+      modalNameInput.value = existing ? existing.name : suggestedName;
+      modalPriceInput.value = existing ? Number(existing.price).toFixed(2) : '';
+      priceModal.classList.add('active');
+      setTimeout(() => (existing || suggestedName ? modalPriceInput : modalNameInput).focus(), 120);
+    };
+
+    function closeModal() {
+      isModalOpen = false;
+      priceModal.classList.remove('active');
+      pendingCode = '';
+    }
+
+    btnCancelModal.addEventListener('click', closeModal);
+
+    btnSaveModal.addEventListener('click', () => {
+      const name = modalNameInput.value.trim();
+      const price = parseFloat(modalPriceInput.value);
+      if (!name || Number.isNaN(price) || price < 0) {
+        alert('Ingresa un nombre válido y un precio >= 0.');
+        return;
+      }
+
+      catalog[pendingCode] = {
+        name,
+        price,
+        updatedAt: new Date().toISOString()
+      };
+      saveCatalog();
+      syncCartWithCatalog();
+
+      if (addPendingToCartOnSave) {
+        cart.unshift({ code: pendingCode, name, price });
+      }
+
+      renderCart();
+      renderCatalog();
+      setStatus(`Precio actualizado: ${name} → S/ ${price.toFixed(2)}`);
+      closeModal();
+    });
+
+    async function fetchExternalPrice(code) {
+      if (!apiEndpoint) return null;
+      try {
+        const url = apiEndpoint.includes('{code}')
+          ? apiEndpoint.replace('{code}', encodeURIComponent(code))
+          : `${apiEndpoint}${encodeURIComponent(code)}`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && typeof data.price === 'number' && !Number.isNaN(data.price)) {
+          return { name: data.name || `Producto ${code}`, price: Number(data.price) };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchOpenFoodName(code) {
+      try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
+        if (!res.ok) return '';
+        const data = await res.json();
+        return (data.status === 1 && data.product && data.product.product_name) ? data.product.product_name : '';
+      } catch (e) {
+        return '';
+      }
     }
 
     function feedback() {
@@ -401,73 +588,6 @@
       } catch (e) {}
     }
 
-    function renderCart() {
-      itemCountEl.textContent = cart.length;
-      if (!cart.length) {
-        cartListEl.innerHTML = '<div class="empty-msg">Aún no has escaneado productos.</div>';
-        totalAmountEl.textContent = 'S/ 0.00';
-        return;
-      }
-      let total = 0;
-      cartListEl.innerHTML = '';
-      cart.forEach((item, idx) => {
-        total += item.price;
-        const row = document.createElement('div');
-        row.className = 'cart-item';
-        row.innerHTML = `
-          <div class="item-info">
-            <div class="item-name">${item.name}</div>
-            <div class="item-code">${item.code}</div>
-          </div>
-          <div class="item-price">S/ ${item.price.toFixed(2)}</div>
-          <button class="btn-remove" onclick="removeCartItem(${idx})">✕</button>
-        `;
-        cartListEl.appendChild(row);
-      });
-      totalAmountEl.textContent = `S/ ${total.toFixed(2)}`;
-    }
-
-    window.removeCartItem = function(idx) {
-      cart.splice(idx, 1);
-      renderCart();
-    };
-
-    function addToCart(code, name, price) {
-      cart.unshift({ code, name, price: Number(price) });
-      renderCart();
-      setStatus(`Sumado: ${name} (S/ ${Number(price).toFixed(2)})`);
-    }
-
-    function openModal(code, suggested = '') {
-      isModalOpen = true;
-      pendingCode = code;
-      modalCodeEl.textContent = code;
-      modalNameInput.value = suggested;
-      modalPriceInput.value = '';
-      productModal.classList.add('active');
-      setTimeout(() => (suggested ? modalPriceInput : modalNameInput).focus(), 120);
-    }
-
-    function closeModal() {
-      isModalOpen = false;
-      productModal.classList.remove('active');
-      pendingCode = '';
-    }
-
-    btnCancelModal.addEventListener('click', closeModal);
-    btnSaveModal.addEventListener('click', () => {
-      const name = modalNameInput.value.trim();
-      const price = parseFloat(modalPriceInput.value);
-      if (!name || Number.isNaN(price) || price < 0) {
-        alert('Ingresa un nombre y un precio válido.');
-        return;
-      }
-      localDB[pendingCode] = { name, price };
-      localStorage.setItem(DB_KEY, JSON.stringify(localDB));
-      addToCart(pendingCode, name, price);
-      closeModal();
-    });
-
     async function handleBarcode(rawCode) {
       const code = (rawCode || '').trim();
       if (!code || isModalOpen) return;
@@ -477,25 +597,33 @@
       lastScanAt = now;
 
       feedback();
-      setStatus(`Buscando ${code}...`);
+      setStatus(`Consultando código ${code}...`);
 
-      if (localDB[code]) {
-        addToCart(code, localDB[code].name, localDB[code].price);
+      // 1. Si hay API externa configurada, prioriza el precio remoto más reciente
+      const remote = await fetchExternalPrice(code);
+      if (remote) {
+        catalog[code] = { name: remote.name, price: remote.price, updatedAt: new Date().toISOString() };
+        saveCatalog();
+        syncCartWithCatalog();
+        cart.unshift({ code, name: remote.name, price: remote.price });
+        renderCart();
+        renderCatalog();
+        setStatus(`Precio sincronizado: ${remote.name} (S/ ${remote.price.toFixed(2)})`);
         return;
       }
 
-      try {
-        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.status === 1 && data.product && data.product.product_name) {
-            openModal(code, data.product.product_name);
-            return;
-          }
-        }
-      } catch (e) {}
+      // 2. Si existe en catálogo local, suma su precio actual
+      if (catalog[code]) {
+        const item = catalog[code];
+        cart.unshift({ code, name: item.name, price: Number(item.price) });
+        renderCart();
+        setStatus(`Sumado: ${item.name} — Precio actual: S/ ${Number(item.price).toFixed(2)}`);
+        return;
+      }
 
-      openModal(code, '');
+      // 3. Si es nuevo, intenta obtener nombre público y abre modal para asignar precio
+      const suggestedName = await fetchOpenFoodName(code);
+      openPriceEditor(code, true, suggestedName);
     }
 
     async function populateCameras() {
@@ -514,125 +642,83 @@
             if (/back|rear|trasera|environment/i.test(c.label)) bestId = c.deviceId;
           });
           cameraSelect.style.display = 'block';
-          if (currentTrack) {
-            const activeId = currentTrack.getSettings().deviceId;
-            cameraSelect.value = activeId || bestId;
-          }
+          const activeId = currentTrack && currentTrack.getSettings ? currentTrack.getSettings().deviceId : '';
+          cameraSelect.value = activeId || bestId;
         }
       } catch (e) {}
     }
 
     async function openStreamCascade(preferredDeviceId = '') {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('NO_MEDIA_DEVICES');
-      }
-
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('NO_MEDIA');
       const attempts = [];
-      if (preferredDeviceId) {
-        attempts.push({ video: { deviceId: { exact: preferredDeviceId } }, audio: false });
-      }
+      if (preferredDeviceId) attempts.push({ video: { deviceId: { exact: preferredDeviceId } }, audio: false });
       attempts.push(
         { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
         { video: { facingMode: 'environment' }, audio: false },
         { video: true, audio: false }
       );
-
       let lastErr = null;
       for (const constraints of attempts) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia(constraints);
-          return stream;
-        } catch (err) {
-          lastErr = err;
-        }
+        try { return await navigator.mediaDevices.getUserMedia(constraints); } catch (e) { lastErr = e; }
       }
-      throw lastErr || new Error('CAMERA_FAILED');
+      throw lastErr || new Error('CAMERA_ERR');
     }
 
     async function startLiveScan(preferredDeviceId = '') {
       await stopLiveScan(false);
-      setStatus('Solicitando acceso a la cámara...');
-
+      setStatus('Abriendo cámara...');
       try {
         const stream = await openStreamCascade(preferredDeviceId);
         currentStream = stream;
         currentTrack = stream.getVideoTracks()[0] || null;
-
         if (currentTrack && currentTrack.applyConstraints) {
-          try {
-            await currentTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-          } catch (e) {}
+          try { await currentTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
         }
-
         videoEl.srcObject = stream;
         videoEl.style.display = 'block';
         placeholderEl.style.display = 'none';
         guideEl.style.display = 'block';
         btnStart.style.display = 'none';
         btnStop.style.display = 'inline-flex';
-
         await videoEl.play();
         await populateCameras();
-
         const caps = currentTrack && currentTrack.getCapabilities ? currentTrack.getCapabilities() : {};
         btnTorch.style.display = caps.torch ? 'inline-flex' : 'none';
-
-        setStatus('Cámara activa. Centra el código en el marco.');
+        setStatus('Cámara activa. Apunta a cualquier código.');
         scanLoop();
       } catch (err) {
-        const isInsecure = !window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
-        setStatus(
-          isInsecure
-            ? 'Sin HTTPS el navegador bloquea la cámara en vivo. Usa "Tomar foto / Galería".'
-            : 'No se pudo abrir la cámara en vivo. Usa "Tomar foto / Galería".',
-          true
-        );
+        setStatus('No se pudo abrir la cámara en vivo. Usa "Tomar foto / Galería" o código manual.', true);
       }
     }
 
     async function scanLoop() {
       if (!currentStream) return;
-
       if (!isModalOpen && videoEl.readyState >= 2) {
         if (nativeDetector) {
           try {
             const codes = await nativeDetector.detect(videoEl);
-            if (codes && codes.length > 0 && codes[0].rawValue) {
-              handleBarcode(codes[0].rawValue);
-            }
+            if (codes && codes.length && codes[0].rawValue) handleBarcode(codes[0].rawValue);
           } catch (e) {}
         } else {
-          // Respaldo con canvas + ZXing/html5-qrcode interno si el navegador no tiene BarcodeDetector
           try {
-            const w = videoEl.videoWidth;
-            const h = videoEl.videoHeight;
+            const w = videoEl.videoWidth, h = videoEl.videoHeight;
             if (w && h) {
               canvas.width = Math.min(w, 640);
               canvas.height = Math.floor((canvas.width / w) * h);
               ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-              const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-              const blob = await (await fetch(dataUrl)).blob();
-              const file = new File([blob], 'frame.jpg', { type: 'image/jpeg' });
-              const decoded = await html5QrFallback.scanFile(file, false);
+              const blob = await (await fetch(canvas.toDataURL('image/jpeg', 0.75))).blob();
+              const decoded = await html5QrFallback.scanFile(new File([blob], 'frame.jpg', { type: 'image/jpeg' }), false);
               if (decoded) handleBarcode(decoded);
             }
           } catch (e) {}
         }
       }
-
       rafId = requestAnimationFrame(scanLoop);
     }
 
     async function stopLiveScan(updateMsg = true) {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-        currentStream = null;
-        currentTrack = null;
-      }
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; currentTrack = null; }
       torchOn = false;
       btnTorch.textContent = 'Flash';
       btnTorch.style.display = 'none';
@@ -646,10 +732,7 @@
 
     btnStart.addEventListener('click', () => startLiveScan(cameraSelect.value || ''));
     btnStop.addEventListener('click', () => stopLiveScan(true));
-
-    cameraSelect.addEventListener('change', () => {
-      if (currentStream) startLiveScan(cameraSelect.value);
-    });
+    cameraSelect.addEventListener('change', () => { if (currentStream) startLiveScan(cameraSelect.value); });
 
     btnTorch.addEventListener('click', async () => {
       if (!currentTrack || !currentTrack.applyConstraints) return;
@@ -657,54 +740,51 @@
         torchOn = !torchOn;
         await currentTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
         btnTorch.textContent = torchOn ? 'Apagar' : 'Flash';
-      } catch (e) {
-        setStatus('Flash no disponible en este dispositivo.', true);
-      }
+      } catch (e) { setStatus('Flash no disponible.', true); }
+    });
+
+    btnToggleApi.addEventListener('click', () => apiConfigBox.classList.toggle('active'));
+    btnSaveApi.addEventListener('click', () => {
+      apiEndpoint = apiEndpointInput.value.trim();
+      localStorage.setItem(API_KEY, apiEndpoint);
+      apiConfigBox.classList.remove('active');
+      setStatus(apiEndpoint ? 'Endpoint de precios guardado.' : 'Endpoint limpiado (modo local).');
     });
 
     photoInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      setStatus('Leyendo código en la foto...');
-
+      setStatus('Analizando foto...');
       try {
         if (nativeDetector && typeof createImageBitmap === 'function') {
           const bitmap = await createImageBitmap(file);
           const found = await nativeDetector.detect(bitmap);
-          if (found && found.length > 0 && found[0].rawValue) {
+          if (found && found.length && found[0].rawValue) {
             handleBarcode(found[0].rawValue);
             photoInput.value = '';
             return;
           }
         }
-      } catch (err) {}
-
+      } catch (e) {}
       try {
         const decoded = await html5QrFallback.scanFile(file, true);
         handleBarcode(decoded);
-      } catch (err) {
-        setStatus('No se detectó código. Acércate más, con buena luz y sin reflejos.', true);
+      } catch (e) {
+        setStatus('No se detectó un código en la foto.', true);
       }
       photoInput.value = '';
     });
 
     btnManual.addEventListener('click', () => {
       const code = manualCodeInput.value.trim();
-      if (code) {
-        handleBarcode(code);
-        manualCodeInput.value = '';
-      }
+      if (code) { handleBarcode(code); manualCodeInput.value = ''; }
     });
+    manualCodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') btnManual.click(); });
+    btnClearCart.addEventListener('click', () => { cart = []; renderCart(); setStatus('Carrito vaciado.'); });
+    dbFilterInput.addEventListener('input', renderCatalog);
 
-    manualCodeInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') btnManual.click();
-    });
-
-    btnClear.addEventListener('click', () => {
-      cart = [];
-      renderCart();
-      setStatus('Lista vaciada.');
-    });
+    renderCart();
+    renderCatalog();
   </script>
 </body>
 </html>
