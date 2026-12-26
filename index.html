@@ -167,11 +167,20 @@
 
     .item-row {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      align-items: stretch;
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 10px;
+      overflow: hidden;
+      min-height: 58px;
+    }
+
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       padding: 10px 12px;
       gap: 8px;
     }
@@ -181,13 +190,42 @@
     .item-meta { font-size: 0.74rem; color: var(--muted); }
     .item-price { font-weight: 700; color: var(--accent); font-size: 1rem; white-space: nowrap; }
 
-    .row-actions { display: flex; gap: 6px; }
+    .row-actions { display: flex; gap: 6px; align-items: center; }
     .mini-btn {
       flex: 0;
       min-width: auto;
       padding: 6px 9px;
       font-size: 0.78rem;
       border-radius: 8px;
+    }
+
+    /* Barrita lateral dedicada exclusivamente a eliminar este producto */
+    .delete-bar {
+      flex: 0 0 38px;
+      min-width: 38px;
+      width: 38px;
+      padding: 0;
+      border-radius: 0;
+      background: rgba(239, 68, 68, 0.22);
+      border-left: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .delete-bar:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .delete-bar:active {
+      transform: none;
+      background: #dc2626;
+      color: #fff;
     }
 
     .total-box {
@@ -438,15 +476,17 @@
         const row = document.createElement('div');
         row.className = 'item-row';
         row.innerHTML = `
-          <div class="item-info">
-            <div class="item-name">${entry.name}</div>
-            <div class="item-meta">${entry.code}</div>
+          <div class="item-main">
+            <div class="item-info">
+              <div class="item-name">${entry.name}</div>
+              <div class="item-meta">${entry.code}</div>
+            </div>
+            <div class="item-price">S/ ${Number(entry.price).toFixed(2)}</div>
+            <div class="row-actions">
+              <button class="btn-warn mini-btn" onclick="openPriceEditor('${entry.code}', false)">Editar</button>
+            </div>
           </div>
-          <div class="item-price">S/ ${Number(entry.price).toFixed(2)}</div>
-          <div class="row-actions">
-            <button class="btn-warn mini-btn" onclick="openPriceEditor('${entry.code}', false)">Editar</button>
-            <button class="btn-danger mini-btn" onclick="removeCartItem(${index})">✕</button>
-          </div>
+          <button class="delete-bar" type="button" aria-label="Eliminar ${entry.name}" title="Eliminar solo este producto" onclick="removeCartItem(${index})">✕</button>
         `;
         cartListEl.appendChild(row);
       });
@@ -470,14 +510,16 @@
         const row = document.createElement('div');
         row.className = 'item-row';
         row.innerHTML = `
-          <div class="item-info">
-            <div class="item-name">${item.name}</div>
-            <div class="item-meta">${code} · Act: ${formatDate(item.updatedAt)}</div>
-          </div>
-          <div class="item-price">S/ ${Number(item.price).toFixed(2)}</div>
-          <div class="row-actions">
-            <button class="btn-warn mini-btn" onclick="openPriceEditor('${code}', false)">Actualizar</button>
-            <button class="btn-secondary mini-btn" onclick="addExistingToCart('${code}')">+ Sumar</button>
+          <div class="item-main">
+            <div class="item-info">
+              <div class="item-name">${item.name}</div>
+              <div class="item-meta">${code} · Act: ${formatDate(item.updatedAt)}</div>
+            </div>
+            <div class="item-price">S/ ${Number(item.price).toFixed(2)}</div>
+            <div class="row-actions">
+              <button class="btn-warn mini-btn" onclick="openPriceEditor('${code}', false)">Actualizar</button>
+              <button class="btn-secondary mini-btn" onclick="addExistingToCart('${code}')">+ Sumar</button>
+            </div>
           </div>
         `;
         dbListEl.appendChild(row);
@@ -485,8 +527,10 @@
     }
 
     window.removeCartItem = function(index) {
+      const removed = cart[index];
       cart.splice(index, 1);
       renderCart();
+      if (removed) setStatus(`Eliminado: ${removed.name}`);
     };
 
     window.addExistingToCart = function(code) {
@@ -599,7 +643,6 @@
       feedback();
       setStatus(`Consultando código ${code}...`);
 
-      // 1. Si hay API externa configurada, prioriza el precio remoto más reciente
       const remote = await fetchExternalPrice(code);
       if (remote) {
         catalog[code] = { name: remote.name, price: remote.price, updatedAt: new Date().toISOString() };
@@ -612,7 +655,6 @@
         return;
       }
 
-      // 2. Si existe en catálogo local, suma su precio actual
       if (catalog[code]) {
         const item = catalog[code];
         cart.unshift({ code, name: item.name, price: Number(item.price) });
@@ -621,7 +663,6 @@
         return;
       }
 
-      // 3. Si es nuevo, intenta obtener nombre público y abre modal para asignar precio
       const suggestedName = await fetchOpenFoodName(code);
       openPriceEditor(code, true, suggestedName);
     }
