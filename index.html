@@ -1,143 +1,710 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guía e Información de Repuestos de Auto</title>
-    <link rel="stylesheet" href="estilos.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Escáner Universal de Precios</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --info: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 12px 12px 32px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#camVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .placeholder {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .scan-guide {
+      position: absolute;
+      width: 78%;
+      height: 36%;
+      border: 2px solid rgba(34, 197, 94, 0.9);
+      border-radius: 10px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      display: none;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    button, .file-btn {
+      flex: 1;
+      min-width: 96px;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    button:active, .file-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .file-btn { background: var(--info); color: #fff; width: 100%; margin-top: 8px; }
+
+    select {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .manual-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      text-align: center;
+      min-height: 22px;
+      line-height: 1.35;
+    }
+
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .cart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .item-info { flex: 1; overflow: hidden; }
+    .item-name { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-code { font-size: 0.75rem; color: var(--muted); }
+    .item-price { font-weight: 700; color: var(--accent); font-size: 1rem; white-space: nowrap; }
+
+    .btn-remove {
+      flex: 0;
+      min-width: auto;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .total-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .total-amount { color: var(--accent); font-size: 1.5rem; }
+    .empty-msg { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 14px 0; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    .modal input { width: 100%; }
+  </style>
 </head>
 <body>
-
+  <div class="app">
     <header>
-        <h1>🔧 Guía de Repuestos Automotrices</h1>
-        <p>Información técnica detallada y sus imágenes correspondientes</p>
+      <h1>Escáner Universal</h1>
+      <p>Compatible con cámaras en vivo y captura de celular</p>
     </header>
 
-    <main class="contenedor">
-        <div class="grid-repuestos">
+    <div class="card">
+      <div class="viewport">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <div id="scanGuide" class="scan-guide"></div>
+        <div id="placeholder" class="placeholder">Pulsa <strong>Activar cámara</strong> o usa <strong>Tomar foto</strong>.</div>
+      </div>
 
-            <!-- Item 1: Pastillas de Freno -->
-            <article class="tarjeta-info">
-                <div class="imagen-contenedor">
-                    <img src="https://ipsautopartes.com.pe/wp-content/uploads/2023/07/84233332.jpg" alt="Pastillas de freno para automóvil">
-                </div>
-                <div class="contenido">
-                    <span class="badget frenos">Frenos</span>
-                    <h2>Pastillas de Freno</h2>
-                    <p><strong>Función:</strong> Presionan el disco de freno para reducir la velocidad del auto mediante fricción.</p>
-                    <p class="cambio">⏱️ <strong>Cambio recomendado:</strong> Cada 25,000 – 40,000 km.</p>
-                    <div class="sintomas">
-                        <strong>Síntomas de fallo:</strong>
-                        <ul>
-                            <li>Chirrito o chillido agudo al frenar.</li>
-                            <li>Pedal de freno muy bajo o suave.</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+      <select id="cameraSelect"></select>
 
-            <!-- Item 2: Filtro de Aceite -->
-            <article class="tarjeta-info">
-                <div class="imagen-contenedor">
-                    <img src="https://modasa.pe/media/catalog/product/cache/00a894dfee62c148f81c61d3aaacbf72/R/5/R50OFVW0002-1.jpg" alt="Filtro de aceite para motor de vehículo">
-                </div>
-                <div class="contenido">
-                    <span class="badget motor">Motor</span>
-                    <h2>Filtro de Aceite</h2>
-                    <p><strong>Función:</strong> Retiene virutas de metal, hollín e impurezas del aceite para proteger el motor.</p>
-                    <p class="cambio">⏱️ <strong>Cambio recomendado:</strong> En cada cambio de aceite (5,000 – 10,000 km).</p>
-                    <div class="sintomas">
-                        <strong>Síntomas de fallo:</strong>
-                        <ul>
-                            <li>Luz de presión de aceite encendida en el tablero.</li>
-                            <li>Aumento de temperatura en el motor.</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+      <div class="controls">
+        <button id="btnStart" class="btn-primary">Activar cámara</button>
+        <button id="btnStop" class="btn-secondary" style="display:none;">Detener</button>
+        <button id="btnTorch" class="btn-secondary" style="display:none;">Flash</button>
+      </div>
 
-            <!-- Item 3: Amortiguadores -->
-            <article class="tarjeta-info">
-                <div class="imagen-contenedor">
-                    <img src="https://image.made-in-china.com/202f0j00zoPeQrcyAhqJ/China-Wholesale-Auto-Car-Suspension-Parts-Front-Rear-Shock-Absorbers-for-Toyota-Corolla-Yaris-RAV4-Hilux-Hyundai-Suzuki-Honda-Nissan.webp" alt="Juego de amortiguadores de suspensión">
-                </div>
-                <div class="contenido">
-                    <span class="badget suspension">Suspensión</span>
-                    <h2>Amortiguadores</h2>
-                    <p><strong>Función:</strong> Absorben los impactos del camino y mantienen la adherencia de los neumáticos.</p>
-                    <p class="cambio">⏱️ <strong>Cambio recomendado:</strong> Cada 60,000 – 80,000 km.</p>
-                    <div class="sintomas">
-                        <strong>Síntomas de fallo:</strong>
-                        <ul>
-                            <li>El auto rebota mucho en los baches.</li>
-                            <li>Desgaste desigual en la banda de rodadura de las llantas.</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+      <label class="file-btn" for="photoInput">Tomar foto / Galería (funciona en cualquier celular)</label>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;" />
 
-            <!-- Item 4: Batería -->
-            <article class="tarjeta-info">
-                <div class="imagen-contenedor">
-                    <img src="https://media.falabella.com/sodimacPE/118315X_00/w=800,h=800,fit=pad" alt="Batería de auto 12V Bosch">
-                </div>
-                <div class="contenido">
-                    <span class="badget electrico">Eléctrico</span>
-                    <h2>Batería 12V</h2>
-                    <p><strong>Función:</strong> Suministra la corriente eléctrica para encender el motor y alimentar accesorios.</p>
-                    <p class="cambio">⏱️ <strong>Cambio recomendado:</strong> Cada 2 a 4 años.</p>
-                    <div class="sintomas">
-                        <strong>Síntomas de fallo:</strong>
-                        <ul>
-                            <li>El motor tarda en encender por las mañanas.</li>
-                            <li>Luces delanteras o de la cabina débiles.</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+      <div class="manual-row">
+        <input type="text" id="manualCode" inputmode="numeric" placeholder="Código manual..." />
+        <button id="btnManual" class="btn-secondary" style="flex:0; min-width:85px;">Sumar</button>
+      </div>
 
-            <!-- Item 5: Bujías -->
-            <article class="tarjeta-info">
-                <div class="imagen-contenedor">
-                    <img src="https://mbperu.pe/wp-content/uploads/2022/10/Bujias-de-encendido-%E2%80%93-Mazda-3-motor-1.6.jpg" alt="Bujías de encendido para auto">
-                </div>
-                <div class="contenido">
-                    <span class="badget motor">Motor</span>
-                    <h2>Bujías de Encendido</h2>
-                    <p><strong>Función:</strong> Producen la chispa que inflama la mezcla de aire y combustible en la cámara de combustión.</p>
-                    <p class="cambio">⏱️ <strong>Cambio recomendado:</strong> 30,000 km (Cobre) a 90,000 km (Iridio).</p>
-                    <div class="sintomas">
-                        <strong>Síntomas de fallo:</strong>
-                        <ul>
-                            <li>Dificultad para arrancar.</li>
-                            <li>Mayor consumo de combustible.</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+      <div id="status" class="status"></div>
+    </div>
 
-            <!-- Item 6: Discos de Freno -->
-            <article class="tarjeta-info">
-                <div class="imagen-contenedor">
-                    <img src="https://www.diveparts.com/wp-content/uploads/2020/07/05105514AACHR.jpg" alt="Disco de freno delantero para automóvil">
-                </div>
-                <div class="contenido">
-                    <span class="badget frenos">Frenos</span>
-                    <h2>Discos de Freno</h2>
-                    <p><strong>Función:</strong> Superficie metálica donde rozan las pastillas para detener el movimiento del auto.</p>
-                    <p class="cambio">⏱️ <strong>Cambio recomendado:</strong> Cada 80,000 km aproximadamente.</p>
-                    <div class="sintomas">
-                        <strong>Síntomas de fallo:</strong>
-                        <ul>
-                            <li>Vibraciones en el timón o timoneo al frenar.</li>
-                            <li>Surcos profundos o deformaciones visibles.</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+    <div class="card">
+      <div class="cart-header">
+        <h2>Productos (<span id="itemCount">0</span>)</h2>
+        <button id="btnClear" class="btn-danger" style="flex:0; min-width:auto; padding:6px 12px; font-size:0.85rem;">Vaciar</button>
+      </div>
+      <div id="cartList" class="cart-list">
+        <div class="empty-msg">Aún no has escaneado productos.</div>
+      </div>
+      <div class="total-box">
+        <span>Total:</span>
+        <span id="totalAmount" class="total-amount">S/ 0.00</span>
+      </div>
+    </div>
+  </div>
 
-        </div>
-    </main>
+  <div id="productModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Registrar producto</h3>
+      <p style="font-size:0.85rem; color:var(--muted);">
+        Código: <strong id="modalCode" style="color:var(--text);"></strong>
+      </p>
+      <div>
+        <label for="modalName">Nombre</label>
+        <input type="text" id="modalName" placeholder="Ej: Galleta Soda 6u" />
+      </div>
+      <div>
+        <label for="modalPrice">Precio (S/)</label>
+        <input type="number" id="modalPrice" step="0.01" min="0" inputmode="decimal" placeholder="Ej: 2.50" />
+      </div>
+      <div class="controls">
+        <button id="btnCancelModal" class="btn-secondary">Cancelar</button>
+        <button id="btnSaveModal" class="btn-primary">Guardar y sumar</button>
+      </div>
+    </div>
+  </div>
 
+  <div id="readerFallback" style="display:none;"></div>
+
+  <script>
+    const videoEl = document.getElementById('camVideo');
+    const guideEl = document.getElementById('scanGuide');
+    const placeholderEl = document.getElementById('placeholder');
+    const cameraSelect = document.getElementById('cameraSelect');
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+    const btnTorch = document.getElementById('btnTorch');
+    const photoInput = document.getElementById('photoInput');
+    const manualCodeInput = document.getElementById('manualCode');
+    const btnManual = document.getElementById('btnManual');
+    const statusEl = document.getElementById('status');
+    const cartListEl = document.getElementById('cartList');
+    const itemCountEl = document.getElementById('itemCount');
+    const totalAmountEl = document.getElementById('totalAmount');
+    const btnClear = document.getElementById('btnClear');
+
+    const productModal = document.getElementById('productModal');
+    const modalCodeEl = document.getElementById('modalCode');
+    const modalNameInput = document.getElementById('modalName');
+    const modalPriceInput = document.getElementById('modalPrice');
+    const btnCancelModal = document.getElementById('btnCancelModal');
+    const btnSaveModal = document.getElementById('btnSaveModal');
+
+    const html5QrFallback = new Html5Qrcode('readerFallback');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    let currentStream = null;
+    let currentTrack = null;
+    let rafId = null;
+    let torchOn = false;
+    let isModalOpen = false;
+    let pendingCode = '';
+    let lastCode = '';
+    let lastScanAt = 0;
+
+    const DB_KEY = 'escaner_productos_db_v1';
+    let localDB = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+    let cart = [];
+
+    const hasNativeDetector = typeof window.BarcodeDetector === 'function';
+    let nativeDetector = null;
+    if (hasNativeDetector) {
+      try {
+        nativeDetector = new window.BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
+        });
+      } catch (e) {
+        nativeDetector = null;
+      }
+    }
+
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isError ? '#f87171' : '#38bdf8';
+    }
+
+    function feedback() {
+      if (navigator.vibrate) navigator.vibrate(70);
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const c = new AudioCtx();
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.frequency.value = 920;
+        g.gain.value = 0.08;
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); c.close(); }, 95);
+      } catch (e) {}
+    }
+
+    function renderCart() {
+      itemCountEl.textContent = cart.length;
+      if (!cart.length) {
+        cartListEl.innerHTML = '<div class="empty-msg">Aún no has escaneado productos.</div>';
+        totalAmountEl.textContent = 'S/ 0.00';
+        return;
+      }
+      let total = 0;
+      cartListEl.innerHTML = '';
+      cart.forEach((item, idx) => {
+        total += item.price;
+        const row = document.createElement('div');
+        row.className = 'cart-item';
+        row.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">${item.name}</div>
+            <div class="item-code">${item.code}</div>
+          </div>
+          <div class="item-price">S/ ${item.price.toFixed(2)}</div>
+          <button class="btn-remove" onclick="removeCartItem(${idx})">✕</button>
+        `;
+        cartListEl.appendChild(row);
+      });
+      totalAmountEl.textContent = `S/ ${total.toFixed(2)}`;
+    }
+
+    window.removeCartItem = function(idx) {
+      cart.splice(idx, 1);
+      renderCart();
+    };
+
+    function addToCart(code, name, price) {
+      cart.unshift({ code, name, price: Number(price) });
+      renderCart();
+      setStatus(`Sumado: ${name} (S/ ${Number(price).toFixed(2)})`);
+    }
+
+    function openModal(code, suggested = '') {
+      isModalOpen = true;
+      pendingCode = code;
+      modalCodeEl.textContent = code;
+      modalNameInput.value = suggested;
+      modalPriceInput.value = '';
+      productModal.classList.add('active');
+      setTimeout(() => (suggested ? modalPriceInput : modalNameInput).focus(), 120);
+    }
+
+    function closeModal() {
+      isModalOpen = false;
+      productModal.classList.remove('active');
+      pendingCode = '';
+    }
+
+    btnCancelModal.addEventListener('click', closeModal);
+    btnSaveModal.addEventListener('click', () => {
+      const name = modalNameInput.value.trim();
+      const price = parseFloat(modalPriceInput.value);
+      if (!name || Number.isNaN(price) || price < 0) {
+        alert('Ingresa un nombre y un precio válido.');
+        return;
+      }
+      localDB[pendingCode] = { name, price };
+      localStorage.setItem(DB_KEY, JSON.stringify(localDB));
+      addToCart(pendingCode, name, price);
+      closeModal();
+    });
+
+    async function handleBarcode(rawCode) {
+      const code = (rawCode || '').trim();
+      if (!code || isModalOpen) return;
+      const now = Date.now();
+      if (code === lastCode && now - lastScanAt < 2200) return;
+      lastCode = code;
+      lastScanAt = now;
+
+      feedback();
+      setStatus(`Buscando ${code}...`);
+
+      if (localDB[code]) {
+        addToCart(code, localDB[code].name, localDB[code].price);
+        return;
+      }
+
+      try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 1 && data.product && data.product.product_name) {
+            openModal(code, data.product.product_name);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      openModal(code, '');
+    }
+
+    async function populateCameras() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        if (cams.length > 1) {
+          cameraSelect.innerHTML = '';
+          let bestId = cams[cams.length - 1].deviceId;
+          cams.forEach((c, i) => {
+            const opt = document.createElement('option');
+            opt.value = c.deviceId;
+            opt.textContent = c.label || `Cámara ${i + 1}`;
+            cameraSelect.appendChild(opt);
+            if (/back|rear|trasera|environment/i.test(c.label)) bestId = c.deviceId;
+          });
+          cameraSelect.style.display = 'block';
+          if (currentTrack) {
+            const activeId = currentTrack.getSettings().deviceId;
+            cameraSelect.value = activeId || bestId;
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function openStreamCascade(preferredDeviceId = '') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('NO_MEDIA_DEVICES');
+      }
+
+      const attempts = [];
+      if (preferredDeviceId) {
+        attempts.push({ video: { deviceId: { exact: preferredDeviceId } }, audio: false });
+      }
+      attempts.push(
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: 'environment' }, audio: false },
+        { video: true, audio: false }
+      );
+
+      let lastErr = null;
+      for (const constraints of attempts) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          return stream;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('CAMERA_FAILED');
+    }
+
+    async function startLiveScan(preferredDeviceId = '') {
+      await stopLiveScan(false);
+      setStatus('Solicitando acceso a la cámara...');
+
+      try {
+        const stream = await openStreamCascade(preferredDeviceId);
+        currentStream = stream;
+        currentTrack = stream.getVideoTracks()[0] || null;
+
+        if (currentTrack && currentTrack.applyConstraints) {
+          try {
+            await currentTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          } catch (e) {}
+        }
+
+        videoEl.srcObject = stream;
+        videoEl.style.display = 'block';
+        placeholderEl.style.display = 'none';
+        guideEl.style.display = 'block';
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'inline-flex';
+
+        await videoEl.play();
+        await populateCameras();
+
+        const caps = currentTrack && currentTrack.getCapabilities ? currentTrack.getCapabilities() : {};
+        btnTorch.style.display = caps.torch ? 'inline-flex' : 'none';
+
+        setStatus('Cámara activa. Centra el código en el marco.');
+        scanLoop();
+      } catch (err) {
+        const isInsecure = !window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+        setStatus(
+          isInsecure
+            ? 'Sin HTTPS el navegador bloquea la cámara en vivo. Usa "Tomar foto / Galería".'
+            : 'No se pudo abrir la cámara en vivo. Usa "Tomar foto / Galería".',
+          true
+        );
+      }
+    }
+
+    async function scanLoop() {
+      if (!currentStream) return;
+
+      if (!isModalOpen && videoEl.readyState >= 2) {
+        if (nativeDetector) {
+          try {
+            const codes = await nativeDetector.detect(videoEl);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              handleBarcode(codes[0].rawValue);
+            }
+          } catch (e) {}
+        } else {
+          // Respaldo con canvas + ZXing/html5-qrcode interno si el navegador no tiene BarcodeDetector
+          try {
+            const w = videoEl.videoWidth;
+            const h = videoEl.videoHeight;
+            if (w && h) {
+              canvas.width = Math.min(w, 640);
+              canvas.height = Math.floor((canvas.width / w) * h);
+              ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+              const blob = await (await fetch(dataUrl)).blob();
+              const file = new File([blob], 'frame.jpg', { type: 'image/jpeg' });
+              const decoded = await html5QrFallback.scanFile(file, false);
+              if (decoded) handleBarcode(decoded);
+            }
+          } catch (e) {}
+        }
+      }
+
+      rafId = requestAnimationFrame(scanLoop);
+    }
+
+    async function stopLiveScan(updateMsg = true) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+        currentTrack = null;
+      }
+      torchOn = false;
+      btnTorch.textContent = 'Flash';
+      btnTorch.style.display = 'none';
+      btnStop.style.display = 'none';
+      btnStart.style.display = 'inline-flex';
+      videoEl.style.display = 'none';
+      guideEl.style.display = 'none';
+      placeholderEl.style.display = 'block';
+      if (updateMsg) setStatus('Cámara detenida.');
+    }
+
+    btnStart.addEventListener('click', () => startLiveScan(cameraSelect.value || ''));
+    btnStop.addEventListener('click', () => stopLiveScan(true));
+
+    cameraSelect.addEventListener('change', () => {
+      if (currentStream) startLiveScan(cameraSelect.value);
+    });
+
+    btnTorch.addEventListener('click', async () => {
+      if (!currentTrack || !currentTrack.applyConstraints) return;
+      try {
+        torchOn = !torchOn;
+        await currentTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+        btnTorch.textContent = torchOn ? 'Apagar' : 'Flash';
+      } catch (e) {
+        setStatus('Flash no disponible en este dispositivo.', true);
+      }
+    });
+
+    photoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      setStatus('Leyendo código en la foto...');
+
+      try {
+        if (nativeDetector && typeof createImageBitmap === 'function') {
+          const bitmap = await createImageBitmap(file);
+          const found = await nativeDetector.detect(bitmap);
+          if (found && found.length > 0 && found[0].rawValue) {
+            handleBarcode(found[0].rawValue);
+            photoInput.value = '';
+            return;
+          }
+        }
+      } catch (err) {}
+
+      try {
+        const decoded = await html5QrFallback.scanFile(file, true);
+        handleBarcode(decoded);
+      } catch (err) {
+        setStatus('No se detectó código. Acércate más, con buena luz y sin reflejos.', true);
+      }
+      photoInput.value = '';
+    });
+
+    btnManual.addEventListener('click', () => {
+      const code = manualCodeInput.value.trim();
+      if (code) {
+        handleBarcode(code);
+        manualCodeInput.value = '';
+      }
+    });
+
+    manualCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') btnManual.click();
+    });
+
+    btnClear.addEventListener('click', () => {
+      cart = [];
+      renderCart();
+      setStatus('Lista vaciada.');
+    });
+  </script>
 </body>
 </html>
